@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Stopwatch</title>
+    <style>
+        /* Reset default styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #667eea;
+            --secondary-color: #764ba2;
+            --bg-color: #121212;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --text-color: #ffffff;
+            --button-bg: rgba(255, 255, 255, 0.2);
+            --button-hover: rgba(255, 255, 255, 0.3);
+            --shadow-color: rgba(0, 0, 0, 0.3);
+        }
+
+        .light-mode {
+            --primary-color: #4a6ee0;
+            --secondary-color: #6a4ba2;
+            --bg-color: #f5f5f5;
+            --card-bg: rgba(255, 255, 255, 0.9);
+            --text-color: #333333;
+            --button-bg: rgba(0, 0, 0, 0.1);
+            --button-hover: rgba(0, 0, 0, 0.15);
+            --shadow-color: rgba(0, 0, 0, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            padding: 20px;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .stopwatch {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px var(--shadow-color);
+            width: 100%;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        /* Header with theme toggle */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .theme-toggle {
+            background: var(--button-bg);
+            border: none;
+            border-radius: 50px;
+            padding: 8px 15px;
+            color: var(--text-color);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:hover {
+            background: var(--button-hover);
+        }
+
+        /* Timer display */
+        .timer {
+            font-size: 4rem;
+            font-weight: 300;
+            margin-bottom: 30px;
+            text-shadow: 0 2px 10px var(--shadow-color);
+            letter-spacing: 2px;
+        }
+
+        /* Control buttons */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px var(--shadow-color);
+            min-width: 100px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px var(--shadow-color);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .start {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        .pause {
+            background-color: #FF9800;
+            color: white;
+        }
+
+        .reset {
+            background-color: #f44336;
+            color: white;
+        }
+
+        .lap {
+            background-color: #2196F3;
+            color: white;
+        }
+
+        /* Stats section */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--button-bg);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        /* Lap times section */
+        .laps {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .laps-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .laps h3 {
+            font-weight: 500;
+            font-size: 1.5rem;
+        }
+
+        .clear-history {
+            background: var(--button-bg);
+            border: none;
+            border-radius: 50px;
+            padding: 5px 15px;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .clear-history:hover {
+            background: var(--button-hover);
+        }
+
+        #lapList {
+            list-style-type: none;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 10px;
+            background: var(--button-bg);
+            border-radius: 10px;
+        }
+
+        .lap-item {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .lap-item:hover {
+            background: var(--button-hover);
+        }
+
+        .lap-number {
+            font-weight: bold;
+        }
+
+        .lap-time {
+            font-family: monospace;
+        }
+
+        /* History section */
+        .history {
+            margin-top: 20px;
+            text-align: left;
+        }
+
+        .history h3 {
+            margin-bottom: 15px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 1.5rem;
+        }
+
+        #historyList {
+            list-style-type: none;
+            max-height: 150px;
+            overflow-y: auto;
+            padding: 10px;
+            background: var(--button-bg);
+            border-radius: 10px;
+        }
+
+        .history-item {
+            padding: 10px 15px;
+            margin-bottom: 8px;
+            background: var(--card-bg);
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+        }
+
+        .history-item:hover {
+            background: var(--button-hover);
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 600px) {
+            .stopwatch {
+                padding: 20px;
+            }
+            
+            .timer {
+                font-size: 3rem;
+            }
+            
+            .controls {
+                gap: 10px;
+            }
+            
+            .btn {
+                padding: 10px 20px;
+                font-size: 0.9rem;
+                min-width: 80px;
+            }
+
+            .stats {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .timer {
+                font-size: 2.5rem;
+            }
+            
+            .btn {
+                padding: 8px 15px;
+                font-size: 0.8rem;
+                min-width: 70px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="stopwatch">
+            <!-- Header with theme toggle -->
+            <div class="header">
+                <h1>Stopwatch</h1>
+                <button class="theme-toggle" id="themeToggle">
+                    <span id="themeIcon">🌙</span> <span id="themeText">Dark Mode</span>
+                </button>
+            </div>
+            
+            <!-- Main timer display -->
+            <div class="timer">
+                <span id="minutes">00</span>:<span id="seconds">00</span>:<span id="milliseconds">00</span>
+            </div>
+            
+            <!-- Stats section -->
+            <div class="stats">
+                <div class="stat-card">
+                    <div>Laps</div>
+                    <div class="stat-value" id="lapCount">0</div>
+                </div>
+                <div class="stat-card">
+                    <div>Fastest Lap</div>
+                    <div class="stat-value" id="fastestLap">--:--:--</div>
+                </div>
+                <div class="stat-card">
+                    <div>Slowest Lap</div>
+                    <div class="stat-value" id="slowestLap">--:--:--</div>
+                </div>
+                <div class="stat-card">
+                    <div>Avg Lap</div>
+                    <div class="stat-value" id="avgLap">--:--:--</div>
+                </div>
+            </div>
+            
+            <!-- Control buttons -->
+            <div class="controls">
+                <button id="startPauseBtn" class="btn start">Start</button>
+                <button id="resetBtn" class="btn reset">Reset</button>
+                <button id="lapBtn" class="btn lap">Lap</button>
+            </div>
+            
+            <!-- Lap times display -->
+            <div class="laps">
+                <div class="laps-header">
+                    <h3>Lap Times</h3>
+                    <button class="clear-history" id="clearLaps">Clear Laps</button>
+                </div>
+                <ul id="lapList"></ul>
+            </div>
+            
+            <!-- History section -->
+            <div class="history">
+                <div class="laps-header">
+                    <h3>Session History</h3>
+                    <button class="clear-history" id="clearHistory">Clear History</button>
+                </div>
+                <ul id="historyList"></ul>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Variables to track time and state
+        let startTime = 0;
+        let elapsedTime = 0;
+        let timerInterval = null;
+        let isRunning = false;
+        let lapCount = 0;
+        let lapTimes = [];
+        let sessionHistory = [];
+
+        // DOM elements
+        const minutesDisplay = document.getElementById('minutes');
+        const secondsDisplay = document.getElementById('seconds');
+        const millisecondsDisplay = document.getElementById('milliseconds');
+        const startPauseBtn = document.getElementById('startPauseBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const lapBtn = document.getElementById('lapBtn');
+        const lapList = document.getElementById('lapList');
+        const historyList = document.getElementById('historyList');
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
+        const clearLapsBtn = document.getElementById('clearLaps');
+        const clearHistoryBtn = document.getElementById('clearHistory');
+        const lapCountDisplay = document.getElementById('lapCount');
+        const fastestLapDisplay = document.getElementById('fastestLap');
+        const slowestLapDisplay = document.getElementById('slowestLap');
+        const avgLapDisplay = document.getElementById('avgLap');
+
+        // Check for saved theme preference
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-mode');
+            themeIcon.textContent = '☀️';
+            themeText.textContent = 'Light Mode';
+        }
+
+        // Format time to always show two digits
+        function formatTime(time) {
+            return time < 10 ? `0${time}` : time;
+        }
+
+        // Format time for display (mm:ss:ms)
+        function formatDisplayTime(timeInMs) {
+            const minutes = Math.floor(timeInMs / 60000);
+            const seconds = Math.floor((timeInMs % 60000) / 1000);
+            const milliseconds = Math.floor((timeInMs % 1000) / 10);
+            
+            return `${formatTime(minutes)}:${formatTime(seconds)}:${formatTime(milliseconds)}`;
+        }
+
+        // Update the timer display
+        function updateDisplay() {
+            const minutes = Math.floor(elapsedTime / 60000);
+            const seconds = Math.floor((elapsedTime % 60000) / 1000);
+            const milliseconds = Math.floor((elapsedTime % 1000) / 10);
+            
+            minutesDisplay.textContent = formatTime(minutes);
+            secondsDisplay.textContent = formatTime(seconds);
+            millisecondsDisplay.textContent = formatTime(milliseconds);
+        }
+
+        // Update lap statistics
+        function updateLapStats() {
+            if (lapTimes.length === 0) {
+                fastestLapDisplay.textContent = '--:--:--';
+                slowestLapDisplay.textContent = '--:--:--';
+                avgLapDisplay.textContent = '--:--:--';
+                return;
+            }
+            
+            // Find fastest and slowest lap
+            const fastest = Math.min(...lapTimes);
+            const slowest = Math.max(...lapTimes);
+            
+            // Calculate average lap time
+            const total = lapTimes.reduce((sum, time) => sum + time, 0);
+            const average = Math.round(total / lapTimes.length);
+            
+            // Update displays
+            fastestLapDisplay.textContent = formatDisplayTime(fastest);
+            slowestLapDisplay.textContent = formatDisplayTime(slowest);
+            avgLapDisplay.textContent = formatDisplayTime(average);
+        }
+
+        // Start the stopwatch
+        function startTimer() {
+            if (!isRunning) {
+                isRunning = true;
+                startTime = Date.now() - elapsedTime;
+                timerInterval = setInterval(() => {
+                    elapsedTime = Date.now() - startTime;
+                    updateDisplay();
+                }, 10);
+                
+                // Update button text and style
+                startPauseBtn.textContent = 'Pause';
+                startPauseBtn.classList.remove('start');
+                startPauseBtn.classList.add('pause');
+            }
+        }
+
+        // Pause the stopwatch
+        function pauseTimer() {
+            if (isRunning) {
+                isRunning = false;
+                clearInterval(timerInterval);
+                
+                // Update button text and style
+                startPauseBtn.textContent = 'Start';
+                startPauseBtn.classList.remove('pause');
+                startPauseBtn.classList.add('start');
+            }
+        }
+
+        // Reset the stopwatch
+        function resetTimer() {
+            // Save current session to history if it has any laps
+            if (lapTimes.length > 0) {
+                saveToHistory();
+            }
+            
+            isRunning = false;
+            clearInterval(timerInterval);
+            elapsedTime = 0;
+            lapCount = 0;
+            lapTimes = [];
+            updateDisplay();
+            updateLapStats();
+            
+            // Update button text and style
+            startPauseBtn.textContent = 'Start';
+            startPauseBtn.classList.remove('pause');
+            startPauseBtn.classList.add('start');
+            
+            // Clear lap times display
+            lapList.innerHTML = '';
+            lapCountDisplay.textContent = '0';
+        }
+
+        // Record a lap time
+        function recordLap() {
+            if (isRunning) {
+                lapCount++;
+                
+                // Calculate lap time
+                const lapTime = elapsedTime - (lapTimes.reduce((sum, time) => sum + time, 0));
+                lapTimes.push(lapTime);
+                
+                // Create new lap item
+                const lapItem = document.createElement('li');
+                lapItem.className = 'lap-item';
+                lapItem.innerHTML = `
+                    <span class="lap-number">Lap ${lapCount}</span>
+                    <span class="lap-time">${formatDisplayTime(lapTime)}</span>
+                `;
+                
+                // Add to the top of the list
+                lapList.prepend(lapItem);
+                
+                // Update lap count and statistics
+                lapCountDisplay.textContent = lapCount;
+                updateLapStats();
+            }
+        }
+
+        // Save current session to history
+        function saveToHistory() {
+            const session = {
+                date: new Date().toLocaleString(),
+                totalTime: elapsedTime,
+                lapCount: lapCount,
+                fastestLap: lapTimes.length > 0 ? Math.min(...lapTimes) : 0,
+                slowestLap: lapTimes.length > 0 ? Math.max(...lapTimes) : 0
+            };
+            
+            sessionHistory.unshift(session);
+            updateHistoryDisplay();
+            
+            // Save to localStorage
+            localStorage.setItem('stopwatchHistory', JSON.stringify(sessionHistory));
+        }
+
+        // Update history display
+        function updateHistoryDisplay() {
+            historyList.innerHTML = '';
+            
+            sessionHistory.forEach(session => {
+                const historyItem = document.createElement('li');
+                historyItem.className = 'history-item';
+                historyItem.innerHTML = `
+                    <div>
+                        <div>${session.date}</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">${session.lapCount} laps</div>
+                    </div>
+                    <div style="text-align: right;">
+                        <div>${formatDisplayTime(session.totalTime)}</div>
+                        <div style="font-size: 0.8rem; opacity: 0.8;">Fastest: ${formatDisplayTime(session.fastestLap)}</div>
+                    </div>
+                `;
+                
+                historyList.appendChild(historyItem);
+            });
+        }
+
+        // Clear lap times
+        function clearLaps() {
+            lapCount = 0;
+            lapTimes = [];
+            lapList.innerHTML = '';
+            lapCountDisplay.textContent = '0';
+            updateLapStats();
+        }
+
+        // Clear history
+        function clearHistory() {
+            sessionHistory = [];
+            historyList.innerHTML = '';
+            localStorage.removeItem('stopwatchHistory');
+        }
+
+        // Toggle theme
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            
+            if (document.body.classList.contains('light-mode')) {
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light Mode';
+                localStorage.setItem('theme', 'light');
+            } else {
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark Mode';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Load history from localStorage
+        function loadHistory() {
+            const savedHistory = localStorage.getItem('stopwatchHistory');
+            if (savedHistory) {
+                sessionHistory = JSON.parse(savedHistory);
+                updateHistoryDisplay();
+            }
+        }
+
+        // Event listeners for buttons
+        startPauseBtn.addEventListener('click', function() {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+            }
+        });
+
+        resetBtn.addEventListener('click', resetTimer);
+        lapBtn.addEventListener('click', recordLap);
+        themeToggle.addEventListener('click', toggleTheme);
+        clearLapsBtn.addEventListener('click', clearLaps);
+        clearHistoryBtn.addEventListener('click', clearHistory);
+
+        // Initialize display and load history
+        updateDisplay();
+        loadHistory();
+    </script>
+</body>
+</html>
